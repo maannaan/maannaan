@@ -38,5 +38,4 @@
 - `2026-11-07 · pushed to maannaan/ledgerline-platform`
 - `2026-11-06 · pushed to maannaan/ledgerline-platform`
 - `2026-11-03 · pushed to maannaan/ledgerline-platform`
-- `2026-10-31 · open-sourced maannaan/manan-predixion`
 <!-- END_SECTION:ops_log -->
