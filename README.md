@@ -35,5 +35,4 @@
 
 <!-- START_SECTION:ops_log -->
 - `2026-11-22 · created branch main on maannaan/cafex`
-- `2026-11-07 · pushed to maannaan/ledgerline-platform`
 <!-- END_SECTION:ops_log -->
