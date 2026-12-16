@@ -1,48 +1,38 @@
 #!/usr/bin/env python3
 """
-Build cage.svg — a night shift in server cage 03.
+Build cage.svg for the GitHub profile.
 
-The last 53 weeks are an isometric cold aisle (one rack per week, seven
-blades per rack). Around it: a boot sequence, an htop-style shift board,
-a weekday punch, and the three mission plates. One SVG, no JavaScript.
+Large type. A stack matrix, a small snake that crosses the contribution
+grid, flagship projects, and an open-source queue.
 """
 import datetime
 import html
 import json
 import os
-import re
 
-from profile_config import (
-    CAGE_SERVICES,
-    CERT_CHIP,
-    FULL_NAME,
-    LOCATION,
-    MISSIONS,
-    ROLE_LINE,
-)
+from profile_config import FLAGSHIPS, FULL_NAME, LOCATION, OSS_QUEUE, ROLE_LINE, STACK
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 DATA = os.path.join(ROOT, "data", "contributions.json")
-README = os.path.join(ROOT, "README.md")
 OUT = os.path.join(ROOT, "cage.svg")
 
 W = 1100
+PAD = 22
+FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+
 BG = "#07060d"
 BG2 = "#100c18"
 PANEL = "#141022"
-STEEL = "#1c1630"
 FRAME = "#3a2d55"
 INK = "#f4efff"
-MUTED = "#9b8cb8"
+MUTED = "#b3a6cc"
 VIOLET = "#c4b5fd"
 GLOW = "#f5f3ff"
 HEAT = "#fb7185"
-GREEN = "#c4b5fd"
 RED = "#ff5f56"
 YELLOW = "#ffbd2e"
 DOT = "#27c93f"
-FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 
 
 def esc(s):
@@ -62,7 +52,6 @@ def led_color(count):
 
 
 def build_grid(days):
-    """53-ish columns, Sunday-first, matching a GitHub year."""
     first = datetime.date.fromisoformat(days[0]["date"])
     lead = (first.weekday() + 1) % 7
     grid = []
@@ -83,403 +72,237 @@ def build_grid(days):
     return grid[-53:]
 
 
-def weekday_totals(days):
-    totals = [0] * 7  # Mon..Sun
-    for d in days:
-        date = datetime.date.fromisoformat(d["date"])
-        totals[date.weekday()] += d["count"]
-    return totals
-
-
-def read_ops_log():
-    if not os.path.exists(README):
-        return []
-    text = open(README, encoding="utf-8").read()
-    m = re.search(
-        r"<!-- START_SECTION:ops_log -->(.*)<!-- END_SECTION:ops_log -->",
-        text,
-        re.S,
+def text(x, y, body, size, fill, anchor="start", weight="400"):
+    return (
+        f'<text x="{x}" y="{y}" text-anchor="{anchor}" font-family="{FONT}" '
+        f'font-size="{size}" font-weight="{weight}" fill="{fill}">{esc(body)}</text>'
     )
-    if not m:
-        return []
-    lines = []
-    for raw in m.group(1).splitlines():
-        line = raw.strip().lstrip("-").strip().strip("`").strip()
-        if line and not line.startswith("_"):
-            lines.append(line)
-    return lines[:5]
 
 
-def rack_sizes(n, usable):
-    """Oldest racks are small and far; the newest rack is in the foreground."""
-    raw = []
-    for i in range(n):
-        t = i / max(1, n - 1)
-        fw = 7 + 13 * (t ** 1.35)
-        fh = 34 + 62 * (t ** 1.35)
-        gap = 1.2 + 2.2 * t
-        raw.append((fw, fh, gap))
-    total = sum(fw + gap for fw, fh, gap in raw)
-    scale = usable / total
-    return [(fw * scale, fh * scale, gap * scale) for fw, fh, gap in raw]
+def panel(x, y, w, h):
+    return (
+        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" '
+        f'fill="{PANEL}" stroke="{FRAME}"/>'
+    )
 
 
 def main():
     with open(DATA, encoding="utf-8") as f:
         data = json.load(f)
-    days = data["days"]
-    grid = build_grid(days)
+    grid = build_grid(data["days"])
     n = len(grid)
-    best = data.get("best_day") or {}
-    best_date = best.get("date")
-    streak = data.get("current_streak") or {}
-    streak_dates = set()
-    if streak.get("start") and streak.get("end") and streak.get("length"):
-        cur = datetime.date.fromisoformat(streak["start"])
-        end = datetime.date.fromisoformat(streak["end"])
-        while cur <= end:
-            streak_dates.add(cur.isoformat())
-            cur += datetime.timedelta(days=1)
-
-    # layout
-    pad = 22
-    y = 0
-    title_h = 34
-    y = title_h
-    boot_y = y + 12
-    boot_h = 86
-    aisle_y = boot_y + boot_h + 12
-    aisle_h = 228
-    board_y = aisle_y + aisle_h + 12
-    board_h = 176
-    punch_y = board_y + board_h + 12
-    punch_h = 72
-    plate_y = punch_y + punch_h + 12
-    plate_h = 108
-    foot_y = plate_y + plate_h + 10
-    H = foot_y + 32
-
-    sizes = rack_sizes(n, W - pad * 2 - 28)
-    floor = aisle_y + aisle_h - 28
+    total = data["total_contributions"]
+    last_year = data.get("last_year_contributions", total)
 
     parts = []
     a = parts.append
+
+    # ---- vertical rhythm, large type ----
+    title_h = 44
+    y = title_h + 14
+    boot_h = 132
+    boot_y = y
+    y = boot_y + boot_h + 16
+
+    cols = 5
+    gap = 12
+    card_w = (W - PAD * 2 - gap * (cols - 1)) / cols
+    card_h = 64
+    stack_head = 36
+    stack_rows = (len(STACK) + cols - 1) // cols
+    stack_h = stack_head + 16 + stack_rows * card_h + (stack_rows - 1) * gap + 16
+    stack_y = y
+    y = stack_y + stack_h + 16
+
+    cell = 13
+    step = cell + 3
+    snake_head = 40
+    grid_h = 7 * step
+    snake_h = snake_head + grid_h + 44
+    snake_y = y
+    y = snake_y + snake_h + 16
+
+    flag_head = 36
+    flag_row = 48
+    flag_h = flag_head + 8 + len(FLAGSHIPS) * flag_row + 12
+    flag_y = y
+    y = flag_y + flag_h + 16
+
+    oss_head = 36
+    oss_row = 36
+    oss_h = oss_head + 8 + len(OSS_QUEUE) * oss_row + 16
+    oss_y = y
+    y = oss_y + oss_h + 8
+    foot_y = y
+    H = foot_y + 36
+
     a(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
         f'viewBox="0 0 {W} {H}" role="img" '
-        f'aria-label="{esc(FULL_NAME)} — cage 03 night shift">'
+        f'aria-label="{esc(FULL_NAME)} — stack, snake, flagship projects">'
     )
     a(
         "<style>"
         "@keyframes blink { 50% { opacity: 0 } }"
         ".cursor { animation: blink 1.05s step-end infinite }"
-        "@keyframes chase { to { stroke-dashoffset: -120 } }"
-        ".cable { stroke-dasharray: 10 14; animation: chase 2.6s linear infinite }"
-        "@keyframes heat { 0%,100% { opacity: 1 } 50% { opacity: .45 } }"
-        ".hot { animation: heat 2.2s ease-in-out infinite }"
-        "@keyframes rise { from { opacity: .2 } to { opacity: 1 } }"
-        ".boot { animation: rise .45s ease both }"
-        "@keyframes spin { to { transform: rotate(360deg) } }"
-        ".fan { transform-box: fill-box; transform-origin: center; "
-        "animation: spin 1.8s linear infinite }"
+        "@keyframes heat { 0%,100% { opacity: 1 } 50% { opacity: .55 } }"
+        ".hot { animation: heat 1.4s ease-in-out infinite }"
         "</style>"
     )
     a(
-        "<defs>"
-        f'<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">'
-        f'<stop offset="0%" stop-color="{BG2}"/>'
-        f'<stop offset="100%" stop-color="{BG}"/>'
-        "</linearGradient>"
-        f'<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">'
-        f'<stop offset="0%" stop-color="#2a1d42"/>'
-        f'<stop offset="100%" stop-color="#07060d"/>'
-        "</linearGradient>"
-        '<pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">'
-        '<rect width="4" height="1" fill="#000" opacity="0.18"/>'
-        "</pattern>"
-        "</defs>"
+        f'<rect width="100%" height="100%" rx="16" fill="{BG}" stroke="{FRAME}"/>'
     )
-    a(f'<rect width="100%" height="100%" rx="14" fill="url(#bg)" stroke="{FRAME}"/>')
-    a(f'<rect width="100%" height="{title_h}" rx="14" fill="{BG2}"/>')
-    a(f'<rect y="{title_h - 14}" width="100%" height="14" fill="{BG2}"/>')
+    a(f'<rect width="100%" height="{title_h}" rx="16" fill="{BG2}"/>')
+    a(f'<rect y="{title_h - 16}" width="100%" height="16" fill="{BG2}"/>')
     for i, col in enumerate((RED, YELLOW, DOT)):
-        a(f'<circle cx="{18 + i * 16}" cy="{title_h / 2}" r="5" fill="{col}"/>')
-    a(
-        f'<text x="{W / 2}" y="{title_h / 2 + 4}" text-anchor="middle" '
-        f'font-family="{FONT}" font-size="12" fill="{MUTED}">'
-        f"manan@cage-03: ~/night-shift</text>"
-    )
+        a(f'<circle cx="{20 + i * 18}" cy="{title_h / 2}" r="6" fill="{col}"/>')
+    a(text(W / 2, title_h / 2 + 6, "manan@cage-03: ~/night-shift", 16, MUTED, "middle"))
 
-    # ---- boot ----
-    a(
-        f'<rect x="{pad}" y="{boot_y}" width="{W - pad * 2}" height="{boot_h}" '
-        f'rx="10" fill="{PANEL}" stroke="{FRAME}"/>'
-    )
-    boot_lines = [
-        (f"cage-03 login: manan", INK, False),
-        ("POST  proxmox ............... online", GREEN, False),
-        ("POST  kube-apiserver ........ ready", GREEN, False),
-        ("POST  otel-collector ........ scraping", VIOLET, False),
-        (f"shift  night  ·  {LOCATION}  ·  {CERT_CHIP}", VIOLET, True),
+    # boot
+    a(panel(PAD, boot_y, W - PAD * 2, boot_h))
+    boot = [
+        ("cage-03 login: manan", INK),
+        ("POST  proxmox ............... online", VIOLET),
+        ("POST  kube-apiserver ........ ready", VIOLET),
+        ("POST  otel-collector ........ scraping", VIOLET),
+        (f"shift  night  ·  {LOCATION}  ·  {ROLE_LINE}", GLOW),
     ]
-    for i, (text, color, cursor) in enumerate(boot_lines):
-        delay = 0.12 + i * 0.12
+    for i, (line, color) in enumerate(boot):
+        a(text(PAD + 18, boot_y + 32 + i * 22, line, 16, color))
+    a(
+        f'<rect class="cursor" x="{PAD + 18 + len(boot[0][0]) * 9.6:.1f}" '
+        f'y="{boot_y + 18}" width="9" height="16" fill="{HEAT}"/>'
+    )
+
+    # stack matrix
+    a(panel(PAD, stack_y, W - PAD * 2, stack_h))
+    a(text(PAD + 18, stack_y + 28, "cat ~/stack.matrix", 16, VIOLET))
+    a(text(W - PAD - 18, stack_y + 28, f"{len(STACK)} technologies", 15, MUTED, "end"))
+    for i, item in enumerate(STACK):
+        c = i % cols
+        r = i // cols
+        x = PAD + 16 + c * (card_w + gap)
+        cy = stack_y + stack_head + 8 + r * (card_h + gap)
         a(
-            f'<text class="boot" style="animation-delay:{delay:.2f}s" '
-            f'x="{pad + 16}" y="{boot_y + 20 + i * 14}" '
-            f'font-family="{FONT}" font-size="12" fill="{color}">'
-            f"{esc(text)}</text>"
+            f'<rect x="{x:.1f}" y="{cy:.1f}" width="{card_w - 4:.1f}" height="{card_h - 8}" '
+            f'rx="10" fill="{BG}" stroke="{FRAME}"/>'
         )
-    login = boot_lines[0][0]
-    cursor_x = pad + 16 + len(login) * 7.2
-    a(
-        f'<rect class="cursor" x="{cursor_x:.1f}" y="{boot_y + 10}" '
-        f'width="7" height="12" fill="{HEAT}"/>'
-    )
+        a(
+            f'<rect x="{x:.1f}" y="{cy:.1f}" width="5" height="{card_h - 8}" '
+            f'rx="2" fill="{item["rail"]}"/>'
+        )
+        a(
+            f'<rect x="{x + 16:.1f}" y="{cy + 14:.1f}" width="28" height="28" rx="7" '
+            f'fill="{item["rail"]}" opacity="0.2" stroke="{item["rail"]}"/>'
+        )
+        a(text(x + 30, cy + 33, item["mark"], 12, item["rail"], "middle", "700"))
+        a(text(x + 54, cy + 34, item["name"], 16, INK, "start", "600"))
 
-    # ---- aisle ----
-    a(
-        f'<rect x="{pad}" y="{aisle_y}" width="{W - pad * 2}" height="{aisle_h}" '
-        f'rx="10" fill="{PANEL}" stroke="{FRAME}"/>'
-    )
-    a(
-        f'<rect x="{pad}" y="{aisle_y}" width="{W - pad * 2}" height="{aisle_h}" '
-        f'rx="10" fill="url(#scan)"/>'
-    )
-    a(
-        f'<text x="{pad + 14}" y="{aisle_y + 18}" font-family="{FONT}" '
-        f'font-size="11" fill="{VIOLET}">COLD AISLE  ·  53 RACKS  ·  ONE BLADE PER DAY</text>'
-    )
-    # cable tray
-    tray_y = aisle_y + 32
-    a(
-        f'<line class="cable" x1="{pad + 16}" y1="{tray_y}" x2="{W - pad - 70}" '
-        f'y2="{tray_y}" stroke="{VIOLET}" stroke-width="2" opacity="0.85"/>'
-    )
-    a(
-        f'<line x1="{pad + 16}" y1="{tray_y + 5}" x2="{W - pad - 70}" '
-        f'y2="{tray_y + 5}" stroke="{FRAME}" stroke-width="1"/>'
-    )
-    # floor
-    a(
-        f'<rect x="{pad + 8}" y="{floor}" width="{W - pad * 2 - 16}" height="22" '
-        f'fill="url(#floor)"/>'
-    )
-    # CRAC fan
-    fan_cx, fan_cy, fan_r = W - pad - 36, aisle_y + 78, 16
-    a(f'<circle cx="{fan_cx}" cy="{fan_cy}" r="{fan_r + 4}" fill="none" stroke="{FRAME}"/>')
-    a(
-        f'<g class="fan">'
-        f'<circle cx="{fan_cx}" cy="{fan_cy}" r="2" fill="{VIOLET}"/>'
-        f'<path d="M {fan_cx} {fan_cy} q 8 -14 2 -2" fill="{VIOLET}" opacity="0.8"/>'
-        f'<path d="M {fan_cx} {fan_cy} q 14 6 2 2" fill="{VIOLET}" opacity="0.8"/>'
-        f'<path d="M {fan_cx} {fan_cy} q -8 14 -2 2" fill="{VIOLET}" opacity="0.8"/>'
-        f'<path d="M {fan_cx} {fan_cy} q -14 -6 -2 -2" fill="{VIOLET}" opacity="0.8"/>'
-        f"</g>"
-    )
-    a(
-        f'<text x="{fan_cx}" y="{fan_cy + fan_r + 16}" text-anchor="middle" '
-        f'font-family="{FONT}" font-size="9" fill="{MUTED}">CRAC</text>'
-    )
-
-    x = pad + 14
-    month_seen = set()
-    last_label_x = -999
+    # snake game
+    a(panel(PAD, snake_y, W - PAD * 2, snake_h))
+    a(text(PAD + 18, snake_y + 28, "git log --graph --snake", 16, VIOLET))
+    grid_w = n * step
+    gx = PAD + 28
+    gy = snake_y + snake_head + 8
+    # month labels
+    seen = set()
+    last_lx = -999
     for i, column in enumerate(grid):
-        fw, fh, gap = sizes[i]
-        dx = max(2.2, fw * 0.34)
-        dy = max(2.0, fh * 0.08)
-        # top
-        a(
-            f'<polygon points="{x:.1f},{floor - fh:.1f} {x + fw:.1f},{floor - fh:.1f} '
-            f'{x + fw + dx:.1f},{floor - fh - dy:.1f} {x + dx:.1f},{floor - fh - dy:.1f}" '
-            f'fill="#2a2040" stroke="{FRAME}" stroke-width="0.6"/>'
-        )
-        # side
-        a(
-            f'<polygon points="{x + fw:.1f},{floor - fh:.1f} {x + fw + dx:.1f},{floor - fh - dy:.1f} '
-            f'{x + fw + dx:.1f},{floor - dy:.1f} {x + fw:.1f},{floor:.1f}" '
-            f'fill="#120e1c" stroke="{FRAME}" stroke-width="0.6"/>'
-        )
-        # front
-        a(
-            f'<rect x="{x:.1f}" y="{floor - fh:.1f}" width="{fw:.1f}" height="{fh:.1f}" '
-            f'fill="#1a1428" stroke="{FRAME}" stroke-width="0.6"/>'
-        )
-        slot = fh / 7
-        labeled = False
-        for ri, cell in enumerate(column):
-            if cell is None:
+        for cell_d in column:
+            if not cell_d:
                 continue
-            count = cell["count"]
-            date_s = cell["date"]
-            by = floor - fh + ri * slot
-            inset = max(0.8, fw * 0.14)
-            lh = max(1.4, slot * 0.62)
+            date = datetime.date.fromisoformat(cell_d["date"])
+            key = (date.year, date.month)
+            lx = gx + i * step
+            if key not in seen and date.day <= 7 and lx - last_lx > 52:
+                seen.add(key)
+                last_lx = lx
+                a(text(lx, gy - 6, date.strftime("%b"), 13, MUTED))
+            break
+    busy_row = 0
+    busy_score = -1
+    for ri in range(7):
+        score = 0
+        for column in grid:
+            cell_d = column[ri] if ri < len(column) else None
+            if cell_d:
+                score += cell_d["count"]
+        if score > busy_score:
+            busy_score = score
+            busy_row = ri
+    for i, column in enumerate(grid):
+        for ri in range(7):
+            cell_d = column[ri] if ri < len(column) else None
+            count = cell_d["count"] if cell_d else 0
             color = led_color(count)
-            hot = " hot" if count >= 4 or date_s == best_date else ""
-            stroke = HEAT if date_s == best_date else "none"
-            sw = 0.8 if date_s == best_date else 0
             a(
-                f'<rect class="led{hot}" x="{x + inset:.1f}" y="{by + (slot - lh) / 2:.1f}" '
-                f'width="{fw - inset * 2:.1f}" height="{lh:.1f}" rx="0.6" fill="{color}" '
-                f'stroke="{stroke}" stroke-width="{sw}">'
-                f"<title>{date_s}: {count}</title></rect>"
+                f'<rect x="{gx + i * step:.1f}" y="{gy + ri * step:.1f}" '
+                f'width="{cell}" height="{cell}" rx="2" fill="{color}"/>'
             )
-            if date_s in streak_dates:
-                a(
-                    f'<rect x="{x:.1f}" y="{floor + 3:.1f}" width="{fw:.1f}" height="2.2" '
-                    f'fill="{HEAT}"/>'
-                )
-            if not labeled:
-                date = datetime.date.fromisoformat(date_s)
-                key = (date.year, date.month)
-                if key not in month_seen and date.day <= 7 and x - last_label_x > 46:
-                    month_seen.add(key)
-                    last_label_x = x
-                    labeled = True
-                    a(
-                        f'<text x="{x:.1f}" y="{aisle_y + 34}" font-family="{FONT}" '
-                        f'font-size="9" fill="{MUTED}">{date.strftime("%b")}</text>'
-                    )
-        x += fw + gap
+    travel = max(0, (n - 5) * step)
+    sy = gy + busy_row * step
+    a(
+        f'<g>'
+        f'<animateTransform attributeName="transform" type="translate" '
+        f'values="0 0; {travel:.0f} 0; 0 0" keyTimes="0; 0.72; 1" '
+        f'dur="9s" repeatCount="indefinite"/>'
+    )
+    for s in range(4):
+        fill = HEAT if s == 3 else GLOW
+        a(
+            f'<rect class="hot" x="{gx + s * step:.1f}" y="{sy:.1f}" '
+            f'width="{cell}" height="{cell}" rx="2" fill="{fill}"/>'
+        )
+    a("</g>")
+    a(text(PAD + 18, snake_y + snake_h - 16, "$ snake --eat-commits", 15, MUTED))
+    a(text(W - PAD - 18, snake_y + snake_h - 16, "less   ▮ ▮ ▮ ▮   more", 14, MUTED, "end"))
 
-    # ---- shift board ----
-    gap = 12
-    col_w = (W - pad * 2 - gap) / 2
-    a(
-        f'<rect x="{pad}" y="{board_y}" width="{col_w:.1f}" height="{board_h}" '
-        f'rx="10" fill="{PANEL}" stroke="{FRAME}"/>'
-    )
-    a(
-        f'<rect x="{pad + col_w + gap:.1f}" y="{board_y}" width="{col_w:.1f}" '
-        f'height="{board_h}" rx="10" fill="{PANEL}" stroke="{FRAME}"/>'
-    )
-    a(
-        f'<text x="{pad + 14}" y="{board_y + 20}" font-family="{FONT}" '
-        f'font-size="11" fill="{VIOLET}">HTOP  ·  SERVICES</text>'
-    )
-    since = data["range"]["start"]
-    a(
-        f'<text x="{pad + 14}" y="{board_y + 36}" font-family="{FONT}" '
-        f'font-size="10" fill="{MUTED}">uptime since {since}  ·  {esc(ROLE_LINE)}</text>'
-    )
-    name_w = 136
-    bar_max = col_w - name_w - 36
-    for i, (name, load, _kind) in enumerate(CAGE_SERVICES):
-        yy = board_y + 56 + i * 18
-        a(
-            f'<text x="{pad + 14}" y="{yy}" font-family="{FONT}" font-size="11" '
-            f'fill="{INK}">{esc(name)}</text>'
-        )
-        bx = pad + 14 + name_w
-        a(
-            f'<rect x="{bx}" y="{yy - 9}" width="{bar_max:.1f}" height="8" rx="2" '
-            f'fill="#0c0914" stroke="{FRAME}"/>'
-        )
-        a(
-            f'<rect x="{bx}" y="{yy - 9}" width="{bar_max * load:.1f}" height="8" '
-            f'rx="2" fill="{GLOW if load > 0.7 else VIOLET}"/>'
-        )
+    # flagships
+    a(panel(PAD, flag_y, W - PAD * 2, flag_h))
+    a(text(PAD + 18, flag_y + 28, "flagship", 16, VIOLET))
+    for i, proj in enumerate(FLAGSHIPS):
+        ry = flag_y + flag_head + 12 + i * flag_row
+        a(f'<rect x="{PAD + 16}" y="{ry - 16}" width="6" height="28" rx="2" fill="{HEAT}"/>')
+        a(text(PAD + 34, ry + 6, proj["name"], 18, INK, "start", "700"))
+        a(text(PAD + 200, ry + 6, proj["blurb"], 16, MUTED))
+        state = "public" if proj.get("href") else "shipping"
+        a(text(W - PAD - 18, ry + 6, state, 14, VIOLET if proj.get("href") else MUTED, "end"))
+
+    # open source queue
+    a(panel(PAD, oss_y, W - PAD * 2, oss_h))
+    a(text(PAD + 18, oss_y + 28, "open source  ·  next", 16, VIOLET))
+    a(text(W - PAD - 18, oss_y + 28, "lands here as it merges", 15, MUTED, "end"))
+    for i, item in enumerate(OSS_QUEUE):
+        ry = oss_y + oss_head + 20 + i * oss_row
+        a(text(PAD + 18, ry, "▸  " + item["target"], 17, INK, "start", "600"))
+        a(text(PAD + 280, ry, item["intent"], 16, MUTED))
+        a(text(W - PAD - 18, ry, "queued", 15, HEAT, "end"))
 
     a(
-        f'<text x="{pad + col_w + gap + 14:.1f}" y="{board_y + 20}" '
-        f'font-family="{FONT}" font-size="11" fill="{VIOLET}">GIT LOG  ·  PUBLIC</text>'
-    )
-    logs = read_ops_log()
-    recent = [d for d in days if d["count"] > 0][-4:]
-    for d in recent:
-        logs.append(f"{d['date']} · {d['count']} contributions")
-    if not logs:
-        logs = ["no public events cached yet"]
-    for i, line in enumerate(logs[:6]):
-        shown = line if len(line) <= 52 else line[:49] + "..."
-        a(
-            f'<text x="{pad + col_w + gap + 14:.1f}" y="{board_y + 46 + i * 20}" '
-            f'font-family="{FONT}" font-size="11" fill="{INK}">'
-            f'<tspan fill="{HEAT}">▸ </tspan>{esc(shown)}</text>'
+        text(
+            PAD + 4,
+            foot_y + 24,
+            f"{total:,} contributions all-time   ·   {last_year:,} this year",
+            16,
+            GLOW,
         )
-
-    # ---- weekday punch ----
+    )
+    best = data.get("best_day") or {}
     a(
-        f'<rect x="{pad}" y="{punch_y}" width="{W - pad * 2}" height="{punch_h}" '
-        f'rx="10" fill="{PANEL}" stroke="{FRAME}"/>'
+        text(
+            W - PAD,
+            foot_y + 24,
+            f"best day {best.get('count', 0)} on {best.get('date', '')}",
+            15,
+            MUTED,
+            "end",
+        )
     )
-    a(
-        f'<text x="{pad + 14}" y="{punch_y + 20}" font-family="{FONT}" '
-        f'font-size="11" fill="{VIOLET}">SHIFT PATTERN  ·  WEEKDAY LOAD</text>'
-    )
-    totals = weekday_totals(days)
-    peak = max(totals) or 1
-    names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-    slot_w = (W - pad * 2 - 28) / 7
-    for i, (name, total) in enumerate(zip(names, totals)):
-        bx = pad + 14 + i * slot_w
-        bh = 6 + 28 * (total / peak)
-        a(
-            f'<rect x="{bx:.1f}" y="{punch_y + 58 - bh:.1f}" width="{slot_w - 18:.1f}" '
-            f'height="{bh:.1f}" rx="2" fill="{GLOW if i >= 5 else VIOLET}" opacity="0.95"/>'
-        )
-        a(
-            f'<text x="{bx:.1f}" y="{punch_y + 68}" font-family="{FONT}" '
-            f'font-size="10" fill="{MUTED}">{name}</text>'
-        )
-
-    # ---- mission plates ----
-    pw = (W - pad * 2 - gap * 2) / 3
-    for i, mission in enumerate(MISSIONS[:3]):
-        px = pad + i * (pw + gap)
-        a(
-            f'<rect x="{px:.1f}" y="{plate_y}" width="{pw:.1f}" height="{plate_h}" '
-            f'rx="10" fill="{PANEL}" stroke="{FRAME}"/>'
-        )
-        a(f'<rect x="{px:.1f}" y="{plate_y}" width="4" height="{plate_h}" fill="{HEAT}"/>')
-        a(
-            f'<text x="{px + 16:.1f}" y="{plate_y + 24}" font-family="{FONT}" '
-            f'font-size="11" fill="{VIOLET}">{esc(mission["id"])}</text>'
-        )
-        a(
-            f'<text x="{px + 16:.1f}" y="{plate_y + 48}" font-family="{FONT}" '
-            f'font-size="13" font-weight="700" fill="{INK}">{esc(mission["title"])}</text>'
-        )
-        outcome = mission["outcome"]
-        if len(outcome) > 46:
-            outcome = outcome[:43] + "..."
-        a(
-            f'<text x="{px + 16:.1f}" y="{plate_y + 70}" font-family="{FONT}" '
-            f'font-size="11" fill="{MUTED}">{esc(outcome)}</text>'
-        )
-        a(
-            f'<text x="{px + 16:.1f}" y="{plate_y + 90}" font-family="{FONT}" '
-            f'font-size="11" fill="{VIOLET}">{esc(mission["stack"])}</text>'
-        )
-
-    total = data["total_contributions"]
-    last_year = data.get("last_year_contributions", total)
-    cs = (data.get("current_streak") or {}).get("length", 0)
-    ls = (data.get("longest_streak") or {}).get("length", 0)
-    a(
-        f'<text x="{pad}" y="{foot_y + 18}" font-family="{FONT}" font-size="12">'
-        f'<tspan fill="{GLOW}" font-weight="700">{total:,}</tspan>'
-        f'<tspan fill="{MUTED}"> contributions all-time · </tspan>'
-        f'<tspan fill="{VIOLET}" font-weight="700">{last_year:,}</tspan>'
-        f'<tspan fill="{MUTED}"> this year · streak </tspan>'
-        f'<tspan fill="{INK}">{cs}d</tspan>'
-        f'<tspan fill="{MUTED}"> · longest </tspan>'
-        f'<tspan fill="{INK}">{ls}d</tspan>'
-        f"</text>"
-    )
-    a(
-        f'<text x="{W - pad}" y="{foot_y + 18}" text-anchor="end" '
-        f'font-family="{FONT}" font-size="11" fill="{MUTED}">'
-        f"best day {best.get('count', 0)} on {best.get('date', '—')}</text>"
-    )
-
     a("</svg>")
-    svg = "".join(parts)
+
     with open(OUT, "w", encoding="utf-8") as f:
-        f.write(svg)
-    print(f"wrote {OUT} ({len(svg)} bytes, {W}x{H}, {n} racks)")
+        f.write("".join(parts))
+    print(f"wrote {OUT} ({W}x{H})")
 
 
 if __name__ == "__main__":
