@@ -66,23 +66,24 @@ CAGE_SERVICES = [
 ]
 
 # ---- stack matrix ---------------------------------------------------------
-# Colored rail + short mark, drawn like a terminal stack card.
+# slug selects a real brand mark in scripts/stack_logos.py.
+# rail is the brand color the mark is painted with.
 STACK = [
-    {"name": "Kubernetes", "mark": "K8", "rail": "#326ce5"},
-    {"name": "Terraform", "mark": "Tf", "rail": "#7b42bc"},
-    {"name": "AWS", "mark": "AW", "rail": "#ff9900"},
-    {"name": "Docker", "mark": "Dk", "rail": "#2496ed"},
-    {"name": "Python", "mark": "Py", "rail": "#ffd43b"},
-    {"name": "Go", "mark": "Go", "rail": "#00add8"},
-    {"name": "Linux", "mark": "Lx", "rail": "#f0b429"},
-    {"name": "Prometheus", "mark": "Pr", "rail": "#e6522c"},
-    {"name": "Helm", "mark": "He", "rail": "#8b5cf6"},
-    {"name": "Ansible", "mark": "An", "rail": "#ee0000"},
-    {"name": "PostgreSQL", "mark": "Pg", "rail": "#336791"},
-    {"name": "Jenkins", "mark": "Jk", "rail": "#d33833"},
-    {"name": "GCP", "mark": "GC", "rail": "#34a853"},
-    {"name": "Azure", "mark": "Az", "rail": "#0078d4"},
-    {"name": "TypeScript", "mark": "Ts", "rail": "#3178c6"},
+    {"name": "Kubernetes", "slug": "kubernetes", "rail": "#326ce5"},
+    {"name": "Terraform", "slug": "terraform", "rail": "#7b42bc"},
+    {"name": "AWS", "slug": "amazonwebservices", "rail": "#ff9900"},
+    {"name": "Docker", "slug": "docker", "rail": "#2496ed"},
+    {"name": "Python", "slug": "python", "rail": "#ffd43b"},
+    {"name": "Go", "slug": "go", "rail": "#00add8"},
+    {"name": "Linux", "slug": "linux", "rail": "#f0b429"},
+    {"name": "Prometheus", "slug": "prometheus", "rail": "#e6522c"},
+    {"name": "Helm", "slug": "helm", "rail": "#8b5cf6"},
+    {"name": "Ansible", "slug": "ansible", "rail": "#ee0000"},
+    {"name": "PostgreSQL", "slug": "postgresql", "rail": "#5b8def"},
+    {"name": "Jenkins", "slug": "jenkins", "rail": "#d33833"},
+    {"name": "GCP", "slug": "googlecloud", "rail": "#34a853"},
+    {"name": "Azure", "slug": "microsoftazure", "rail": "#0078d4"},
+    {"name": "TypeScript", "slug": "typescript", "rail": "#3178c6"},
 ]
 
 # ---- flagship projects ----------------------------------------------------

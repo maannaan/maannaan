@@ -11,6 +11,7 @@ import json
 import os
 
 from profile_config import FLAGSHIPS, FULL_NAME, LOCATION, OSS_QUEUE, ROLE_LINE, STACK
+from stack_logos import LOGOS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
@@ -87,6 +88,14 @@ def panel(x, y, w, h):
     )
 
 
+def logo(x, y, size, path, fill):
+    scale = size / 24
+    return (
+        f'<g transform="translate({x:.2f},{y:.2f}) scale({scale:.5f})" fill="{fill}">'
+        f'<path d="{path}"/></g>'
+    )
+
+
 def main():
     with open(DATA, encoding="utf-8") as f:
         data = json.load(f)
@@ -108,7 +117,7 @@ def main():
     cols = 5
     gap = 12
     card_w = (W - PAD * 2 - gap * (cols - 1)) / cols
-    card_h = 64
+    card_h = 72
     stack_head = 36
     stack_rows = (len(STACK) + cols - 1) // cols
     stack_h = stack_head + 16 + stack_rows * card_h + (stack_rows - 1) * gap + 16
@@ -192,12 +201,20 @@ def main():
             f'<rect x="{x:.1f}" y="{cy:.1f}" width="5" height="{card_h - 8}" '
             f'rx="2" fill="{item["rail"]}"/>'
         )
-        a(
-            f'<rect x="{x + 16:.1f}" y="{cy + 14:.1f}" width="28" height="28" rx="7" '
-            f'fill="{item["rail"]}" opacity="0.2" stroke="{item["rail"]}"/>'
-        )
-        a(text(x + 30, cy + 33, item["mark"], 12, item["rail"], "middle", "700"))
-        a(text(x + 54, cy + 34, item["name"], 16, INK, "start", "600"))
+        visual_h = card_h - 8
+        mark_size = 32
+        mark = LOGOS.get(item.get("slug", ""))
+        if mark:
+            a(
+                logo(
+                    x + 18,
+                    cy + (visual_h - mark_size) / 2,
+                    mark_size,
+                    mark,
+                    item["rail"],
+                )
+            )
+        a(text(x + 58, cy + visual_h / 2 + 6, item["name"], 16, INK, "start", "600"))
 
     # snake game
     a(panel(PAD, snake_y, W - PAD * 2, snake_h))
