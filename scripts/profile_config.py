@@ -4,12 +4,9 @@ Single source of truth for everything personal in this profile README.
 Generators import from here, so changing bio/stack/handle is a one-file edit.
 
 Regenerate after editing:
-  python scripts/prep_badge.py
-  python scripts/make_control_room.py
-  python scripts/make_mission_dossiers.py
   python scripts/fetch_contributions.py
-  python scripts/render_heatmap_svg.py
   python scripts/fetch_ops_log.py
+  python scripts/make_cage.py
 """
 
 # ---- identity -------------------------------------------------------------
@@ -55,6 +52,17 @@ FOCUS_TILES = [
         "title": "Observability",
         "body": "Prometheus · Grafana · OTel · Datadog",
     },
+]
+
+# ---- cage-03 night shift --------------------------------------------------
+# Load bars on the shift board. Width is relative, not a live CPU reading.
+CAGE_SERVICES = [
+    ("kube-apiserver", 0.88, "Kubernetes"),
+    ("terraform", 0.74, "IaC"),
+    ("otel-collector", 0.66, "Observability"),
+    ("jenkins", 0.57, "CI"),
+    ("whisperx", 0.48, "GPU"),
+    ("ollama", 0.40, "Local LLM"),
 ]
 
 # ---- mission dossiers -----------------------------------------------------
