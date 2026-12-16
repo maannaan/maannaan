@@ -12,7 +12,7 @@
 
 <br/>
 
-<img src="https://komarev.com/ghpvc/?username=maannaan&label=profile%20views&color=7c3aed&style=for-the-badge" alt="profile views" />
+<img src="https://komarev.com/ghpvc/?username=maannaan&label=profile%20views&color=7dba2f&style=for-the-badge" alt="profile views" />
 
 <br/>
 

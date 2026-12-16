@@ -21,15 +21,16 @@ W = 1100
 PAD = 22
 FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 
-BG = "#07060d"
-BG2 = "#100c18"
-PANEL = "#141022"
-FRAME = "#3a2d55"
-INK = "#f4efff"
-MUTED = "#b3a6cc"
-VIOLET = "#c4b5fd"
-GLOW = "#f5f3ff"
-HEAT = "#fb7185"
+# Phosphor terminal, same family as raelsei's dark panes.
+BG = "#08090a"
+BG2 = "#0e110f"
+PANEL = "#101412"
+FRAME = "#34403b"
+INK = "#d9dedb"
+MUTED = "#8f9c97"
+VIOLET = "#b6ff3d"
+GLOW = "#eaffc2"
+HEAT = "#b6ff3d"
 RED = "#ff5f56"
 YELLOW = "#ffbd2e"
 DOT = "#27c93f"
@@ -41,14 +42,14 @@ def esc(s):
 
 def led_color(count):
     if count <= 0:
-        return "#241c38"
+        return "#161a17"
     if count == 1:
-        return "#5b21b6"
+        return "#243028"
     if count <= 3:
-        return "#7c3aed"
+        return "#3d5c28"
     if count <= 7:
-        return "#c4b5fd"
-    return "#f5f3ff"
+        return "#7dba2f"
+    return "#b6ff3d"
 
 
 def build_grid(days):
