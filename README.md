@@ -32,6 +32,7 @@ Continuum · Chief · Hive
 ### Ops log
 
 <!-- START_SECTION:ops_log -->
+- `2026-12-30 · created branch best-save-muted-tests on maannaan/gate-hijack`
 - `2026-12-30 · closed PR #1 on maannaan/gate-hijack`
 - `2026-12-30 · commented on issue #1 in maannaan/gate-hijack`
 - `2026-12-30 · opened PR #2 on maannaan/gate-hijack`
@@ -39,5 +40,4 @@ Continuum · Chief · Hive
 - `2026-12-28 · created branch main on maannaan/afterstate`
 - `2026-12-27 · created branch main on maannaan/Nivasa`
 - `2026-11-29 · open-sourced maannaan/Hive`
-- `2026-11-24 · open-sourced maannaan/chief`
 <!-- END_SECTION:ops_log -->
